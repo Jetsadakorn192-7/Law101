@@ -1,0 +1,7 @@
+.DS_Store
+.env*
+__pycache__/
+uploads/
+fonts/
+Offline.html
+/*.pdf
