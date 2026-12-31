@@ -25,6 +25,43 @@ input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #111
 #note{display:block;padding-bottom:30px}
 @media(max-width:760px){section{padding:26px 20px;margin:20px 0 6px}nav b{font-size:21px}nav b:before{width:20px;height:22px}nav{height:68px}h2{font-size:20px}article{padding:16px;gap:13px}.line{gap:5px}.line input{padding:9px;font-size:14px}#total{font-size:12px;padding:1px 6px}i{font-size:13px}h1{margin:12px 0 18px}}
 @media(max-width:390px){.line{display:block;margin-bottom:16px}.line input{width:100%;max-width:none}nav button{font-size:14px}}
+
+/* Reading desk */
+body{background:#faf9f6;color:#201f1c}
+section{background:#22211f;padding:32px 40px;margin:24px 0 32px}
+section small{letter-spacing:0;font:inherit;color:#eee6da}
+section small:before{background:#ff985c;height:3px;width:20px}
+section button{background:#ff985c;color:#201b16}
+section button:hover{background:#ffae80}
+section svg{stroke:#f3dcc3}
+.line{margin-bottom:20px}
+.line h2{margin:0}
+#total{background:transparent;padding:0 6px;color:#605e59}
+#searchbox{border-color:#bdbab4;width:min(48%,400px)}
+#msg,#publicStatus{color:#48423b;overflow-wrap:anywhere}
+#msg:not(:empty),#publicStatus:not(:empty){margin-bottom:16px}
+article{align-content:space-between;border-color:#dedbd4}
+article div{min-width:0}
+article footer{gap:8px;flex-wrap:wrap}
+footer a,footer button{padding:10px 12px}
+button,a,summary{min-height:44px}
+summary{padding:10px 0}
+dialog p{line-height:1.85}
+dialog p:focus{background:#fff1e4}dialog strong{color:#963b0e}
+.match{display:block;text-align:left;padding:8px 0;margin-top:8px;color:#963b0e}
+:focus-visible{outline:3px solid #bd500e!important;outline-offset:3px}
+@media(max-width:900px){#grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+ section{padding:24px;margin:16px 0 24px}
+ .line{display:grid;gap:12px;margin-bottom:16px}
+ #searchbox{width:100%;font-size:16px;padding:12px}
+ #total{font-size:14px}
+ article{gap:16px}
+ footer a,footer button{padding:10px 8px;font-size:15px}
+ dialog{padding:16px}
+ nav{height:auto;min-height:68px;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none}}
 </style>
 <header><nav><b>Police cadet</b><span>เตรียมสอบสายประมวลผล</span><button class="primary" onclick="addDocument()">＋ เพิ่ม PDF</button><input hidden type=file id=picker accept=".pdf,application/pdf"></nav></header>
 <main><section>
@@ -33,8 +70,8 @@ input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #111
 <path d="M40 222H374M55 222v-9h302v9M67 213v-9h277v9M77 204v-8h257v8M65 95h282v10H65zM54 95L206 25 358 95zM88 86l118-51 118 51z"/>
 <defs><g id="pillar"><path d="M0 106h32v6H0zM4 112h24v6H4zM6 118l-2 69h24l-2-69M0 188h32v8H0zM12 121v63m8-63v63"/></g></defs>
 <use href="#pillar" x="83"/><use href="#pillar" x="126"/><use href="#pillar" x="190"/><use href="#pillar" x="254"/><use href="#pillar" x="297"/><text x="206" y="78" text-anchor="middle" font-size="32" fill="#ffffff" stroke="none">⚖︎</text></svg>
-<div><small>FLASHCARDS</small><h1>จำมาตราได้แค่ไหน?</h1><button onclick="quiz()">เริ่มทบทวน　→</button></div></section>
-<div class=line><h2>คลังกฎหมาย <small id=total></small></h2><input id=searchbox type=search placeholder="ค้นหาชื่อกฎหมาย หรือมาตรา" aria-label="ค้นหา"></div>
+<div><small>บัตรคำทบทวนกฎหมาย</small><h1>จำมาตราได้แค่ไหน?</h1><button onclick="quiz()">เริ่มทบทวน →</button></div></section>
+<div class=line><h2>คลังกฎหมาย <small id=total aria-live="polite"></small></h2><input id=searchbox type=search placeholder="ชื่อกฎหมาย หรือเลขมาตรา เช่น 14" aria-label="ค้นหาชื่อกฎหมายหรือเลขมาตรา"></div>
 <div id=msg role=status></div><div id=publicStatus role=status></div><div id=grid></div><small id=note></small></main>
 <dialog id=modal><button style="float:right" onclick="modal.close()">ปิด ×</button><div id=content></div></dialog>
 <script>
@@ -49,15 +86,18 @@ function emblem(key){
 }
 function draw(){
  let q=searchbox.value.trim().toLowerCase().replace(/^มาตรา\s*|^ม\.\s*/,'')
- total.textContent=books.length+' ฉบับ'
+ let found=0
  grid.innerHTML=books.map((b,j)=>{
- let rows=b.rows.filter(([n,t])=>/^\d+$/.test(q)?n.split(/\s*\/\s+/).some(r=>{let [a,z=a]=r.split('–');return +a<=+q&&+q<=+z}): (n+t).toLowerCase().includes(q))
- if(q&&!rows.length&&!(title(b)+b.name+b.key).toLowerCase().includes(q))return ''
- return '<article><i>'+emblem(b.key)+(esc(b.key.slice(3))||'PDF')+'</i><div><small>'+(b.key?b.name.slice(-9)+'　':'')+(b.count?b.count+' หน้า':'PDF')+'</small><h3>'+esc(title(b))+'</h3><small>'+(b.key?b.rows.length+' หัวข้อ • '+b.quiz.length+' คำถาม':b.shared?'PDF สาธารณะ':'PDF ส่วนตัว')+'</small></div><footer><button onclick="readBook('+j+')">'+(b.key?'อ่านสรุป':b.rows.length?'ดูสารบัญ':'รายละเอียด')+'　→</button><a target="_blank" rel="noopener" href="'+url(b)+'">เปิด PDF ↗</a></footer></article>'
- }).join('')||'ไม่พบกฎหมายที่ค้นหา'
+ let rows=b.rows.filter(([n,t])=>/^\d+$/.test(q)?n.split(/\s*\/\s+/).some(r=>{let [a,z=a]=r.split('–');return parseInt(a,10)<=+q&&+q<=parseInt(z,10)}): (n+t).toLowerCase().includes(q))
+ if(q&&!rows.length&&!(title(b)+b.name+(/^\d+$/.test(q)?'':b.key)).toLowerCase().includes(q))return ''
+ found++
+ let hit=q&&rows.length?'<button class="match" onclick="readBook('+j+','+b.rows.indexOf(rows[0])+')">ไปที่ ม. '+esc(rows[0][0])+' ↓</button>':''
+ return '<article><i>'+emblem(b.key)+(esc(b.key.slice(3))||'PDF')+'</i><div><small>'+(b.key?b.name.slice(-9)+'　':'')+(b.count?b.count+' หน้า':'PDF')+'</small><h3>'+esc(title(b))+'</h3><small>'+(b.key?b.rows.length+' หัวข้อ • '+b.quiz.length+' คำถาม':b.shared?'PDF สาธารณะ':'PDF ส่วนตัว')+'</small>'+hit+'</div><footer><button onclick="readBook('+j+')">'+(b.key?'อ่านสรุป':b.rows.length?'ดูสารบัญ':'รายละเอียด')+'　→</button><a target="_blank" rel="noopener" href="'+url(b)+'">เปิด PDF ↗</a></footer></article>'
+ }).join('')||'<div>ไม่พบผลลัพธ์ ลองค้นด้วยชื่อย่อหรือเลขมาตราอื่น</div>'
+ total.textContent=(q?found+' จาก ':'')+books.length+' ฉบับ'
 }
 function show(html){content.innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
-function readBook(j){let b=books[j];show('<h2>'+esc(title(b))+'</h2>'+(b.key?'<button class=primary onclick="quiz('+j+')">ฝึกตอบคำถาม</button>':b.shared?'<small>เอกสารสาธารณะ</small>':'<small>ไฟล์ส่วนตัวในเบราว์เซอร์นี้</small>')+'<a target="_blank" href="'+url(b)+'">เปิด PDF ↗</a>'+ (b.rows.map(([n,t,p])=>'<p><strong>ม.'+esc(n)+'</strong>　'+esc(t)+(b.key?'':'<a target="_blank" href="'+url(b)+'#page='+p+'">หน้า '+p+'</a>')+'</p>').join('')||'<p>ไม่มีสารบัญอัตโนมัติสำหรับไฟล์นี้ เปิดอ่านจาก PDF ได้โดยตรง</p>'))}
+function readBook(j,hit){let b=books[j];show('<h2>'+esc(title(b))+'</h2>'+(b.key?'<button class=primary onclick="quiz('+j+')">ฝึกตอบคำถาม</button>':b.shared?'<small>เอกสารสาธารณะ</small>':'<small>ไฟล์ส่วนตัวในเบราว์เซอร์นี้</small>')+'<a target="_blank" href="'+url(b)+'">เปิด PDF ↗</a>'+ (b.rows.map(([n,t,p])=>'<p><strong>ม.'+esc(n)+'</strong>　'+esc(t)+(b.key?'':'<a target="_blank" href="'+url(b)+'#page='+p+'">หน้า '+p+'</a>')+'</p>').join('')||'<p>ไม่มีสารบัญอัตโนมัติสำหรับไฟล์นี้ เปิดอ่านจาก PDF ได้โดยตรง</p>'));if(hit!==undefined){let row=content.querySelectorAll('p')[hit];row.tabIndex=-1;row.focus();row.scrollIntoView({block:'center'})}}
 let cards=[]
 function quiz(j){cards=(j===undefined?books:[books[j]]).flatMap(b=>(b.quiz||[]).map(x=>[b.key.slice(3),...x]));card(0)}
 function card(k){if(k===cards.length)return show('<h2>ทบทวนครบ '+k+' ข้อแล้ว</h2><button onclick="card(0)">ทวนอีกครั้ง</button>')
